@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Day 1 – AI Opportunity Finder</title>
+<style>
+  :root{--bg:#0f1220;--card:#181c2f;--ink:#eef0f7;--mute:#9aa1bd;--accent:#6c8cff;--ok:#3ecf8e;--warn:#f5b041}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+  header{padding:40px 24px 16px;max-width:960px;margin:auto}
+  .tag{display:inline-block;background:var(--accent);color:#fff;font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;letter-spacing:.05em}
+  h1{margin:12px 0 4px;font-size:32px}
+  p.sub{color:var(--mute);margin:0}
+  main{max-width:960px;margin:auto;padding:16px 24px 60px;display:grid;gap:20px}
+  .card{background:var(--card);border-radius:14px;padding:22px}
+  .card h2{margin:0 0 12px;font-size:18px}
+  .step{color:var(--accent);font-weight:700;margin-right:6px}
+  label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
+  input,select,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid #2b3150;background:#10142a;color:var(--ink);font:inherit}
+  .tasks{display:grid;gap:10px}
+  .task{display:grid;grid-template-columns:1fr 110px 110px 36px;gap:8px;align-items:center}
+  .task small{color:var(--mute)}
+  button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:10px 16px;font-weight:600;cursor:pointer;font:inherit}
+  button.ghost{background:transparent;border:1px solid #2b3150;color:var(--mute)}
+  .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .stat{background:#10142a;border-radius:10px;padding:14px}
+  .stat b{display:block;font-size:26px}
+  .stat span{color:var(--mute);font-size:13px}
+  .rank li{margin:8px 0}
+  .pill{font-size:12px;padding:2px 8px;border-radius:99px;margin-left:6px}
+  .hi{background:rgba(62,207,142,.15);color:var(--ok)}.md{background:rgba(245,176,65,.15);color:var(--warn)}
+  pre{white-space:pre-wrap;background:#10142a;padding:14px;border-radius:10px;font-size:14px}
+  @media(max-width:640px){.task{grid-template-columns:1fr 1fr}.stats{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <span class="tag">DAY 1</span>
+  <h1>AI Opportunity Finder</h1>
+  <p class="sub">Map the repetitive work in your business, see what AI could save you, and leave with a ready-to-use prompt.</p>
+</header>
+<main>
+  <section class="card">
+    <h2><span class="step">1</span>Your business</h2>
+    <label>Business name</label><input id="biz" placeholder="e.g. Bright Dental Clinic">
+    <label>Industry</label>
+    <select id="ind"><option>Services</option><option>Retail / E‑commerce</option><option>Healthcare</option><option>Education / Coaching</option><option>Real estate</option><option>Other</option></select>
+    <label>Hourly cost of your team's time (₹)</label><input id="rate" type="number" value="500">
+  </section>
+
+  <section class="card">
+    <h2><span class="step">2</span>Repetitive tasks <small style="color:var(--mute);font-weight:400">(hours per week · how AI‑friendly, 1–5)</small></h2>
+    <div class="tasks" id="tasks"></div>
+    <div class="row"><button class="ghost" id="add">+ Add task</button></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="step">3</span>Your AI opportunity</h2>
+    <div class="stats">
+      <div class="stat"><b id="hrs">0</b><span>hours saved / month</span></div>
+      <div class="stat"><b id="money">₹0</b><span>value saved / month</span></div>
+      <div class="stat"><b id="year">₹0</b><span>value saved / year</span></div>
+    </div>
+    <h3 style="font-size:15px;margin:18px 0 0">Start with these</h3>
+    <ol class="rank" id="rank"></ol>
+  </section>
+
+  <section class="card">
+    <h2><span class="step">4</span>Your first prompt</h2>
+    <pre id="prompt"></pre>
+    <div class="row"><button id="copy">Copy prompt</button></div>
+  </section>
+</main>
+<script>
+const starter=[["Replying to customer enquiries",6,5],["Writing social media posts",4,5],["Preparing quotes / invoices",3,3],["Summarising meetings",2,4]];
+const box=document.getElementById('tasks');
+function addTask(n="",h=1,s=3){
+  const d=document.createElement('div');d.className='task';
+  d.innerHTML=`<input class="n" placeholder="Task" value="${n}"><input class="h" type="number" min="0" value="${h}" title="hours/week"><select class="s">${[1,2,3,4,5].map(v=>`<option ${v==s?'selected':''}>${v}</option>`).join('')}</select><button class="ghost" title="Remove">✕</button>`;
+  d.querySelector('button').onclick=()=>{d.remove();calc()};
+  box.appendChild(d);
+}
+function calc(){
+  const rate=+document.getElementById('rate').value||0;
+  const rows=[...box.children].map(r=>({n:r.querySelector('.n').value||'Untitled task',h:+r.querySelector('.h').value||0,s:+r.querySelector('.s').value}));
+  rows.forEach(r=>r.saved=r.h*4.3*(r.s*0.15)); // score 5 ≈ 75% of time saved
+  const hrs=rows.reduce((a,r)=>a+r.saved,0);
+  document.getElementById('hrs').textContent=hrs.toFixed(0);
+  document.getElementById('money').textContent='₹'+Math.round(hrs*rate).toLocaleString('en-IN');
+  document.getElementById('year').textContent='₹'+Math.round(hrs*rate*12).toLocaleString('en-IN');
+  const top=[...rows].sort((a,b)=>b.saved-a.saved);
+  document.getElementById('rank').innerHTML=top.slice(0,3).map(r=>`<li>${r.n}<span class="pill ${r.s>=4?'hi':'md'}">${r.saved.toFixed(0)} h/mo</span></li>`).join('');
+  const biz=document.getElementById('biz').value||'my business',ind=document.getElementById('ind').value;
+  document.getElementById('prompt').textContent=top[0]?`You are an assistant for ${biz}, a ${ind} business.\nHelp me with: "${top[0].n}".\n1. Ask me 3 questions about how we do it today.\n2. Propose a step-by-step AI workflow.\n3. Write a reusable template I can paste each time.`:'Add a task to generate your prompt.';
+}
+starter.forEach(t=>addTask(...t));
+document.getElementById('add').onclick=()=>{addTask();calc()};
+document.body.addEventListener('input',calc);
+document.getElementById('copy').onclick=()=>navigator.clipboard.writeText(document.getElementById('prompt').textContent);
+calc();
+</script>
+</body>
+</html>
